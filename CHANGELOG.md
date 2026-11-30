@@ -6,6 +6,24 @@ All notable changes to `laravel-settings` will be documented in this file
 
 - Make `spatie/data-transfer-object` dependency optional. (#160)
 
+## 3.10.3 - 2026-11-30
+
+### Fixes
+
+- Fix loading cached settings after an additive settings migration during a rolling deployment (#373, fixes #372). If an old application instance refills the cache without a newly added property, the new instance reloads the settings from the configured repository and refreshes the cache.
+- Preserve existing cache keys and serialized entries. Complete cached settings still load without a repository read, and ordinary cache writes do not need an extra repository read.
+- Cover legacy cache entries, encryption, casts, nullable values, migrated and unmigrated defaults, and array, file, Redis, and memoized caches with regression tests.
+
+### Deployment notes
+
+Run additive settings migrations before directing traffic to the new application version. Incompatible changes to property types, casts, or encryption still need separate cache prefixes or keys and a repository schema that both application versions can use. Separate versioned caches do not refresh one another after saves; clear them after the rollout or configure a suitable TTL.
+
+This is a non-breaking patch release. PHP and Laravel requirements are unchanged. All nine PHP/Laravel test-matrix jobs and PHPStan passed on the final PR head. The squash-merge commit has the same tree as that tested head. The local test suite passed with 177 tests and 603 assertions. Separate-process checks also verified recovery against shared caches.
+
+Thanks to @amirhoseinkh91 for reporting the problem and contributing the fix.
+
+**Full Changelog:** https://github.com/spatie/laravel-settings/compare/3.10.2...3.10.3
+
 ## 3.10.2 - 2026-11-13
 
 ### Fixes
@@ -156,6 +174,7 @@ When enabled, settings cache values are stored in memory during a single request
     'enabled' => true,
     'memo' => true, // or env('SETTINGS_CACHE_MEMO', false)
 ],
+
 
 
 
