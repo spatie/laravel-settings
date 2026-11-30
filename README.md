@@ -878,20 +878,24 @@ We suggest you enable caching in production by adding `SETTINGS_CACHE_ENABLED=tr
 
 That's it. The package is now smart enough to cache the settings the first time they're loaded. Whenever the settings are edited, the package will refresh the settings.
 
+During a rolling deployment, an older application instance can refill the cache without properties added by a newer version. When a cached settings class is missing a current property, the package reloads the whole class from its configured repository and refreshes the cache. Run additive settings migrations before directing traffic to the new version. Existing complete cache entries keep working without a repository read.
+
+This does not make incompatible property types, casts, or encryption changes safe to share between application versions. For those changes, use a different `settings.cache.prefix` or `cacheKey()` for each version. Keep the repository schema compatible with both versions while they run together. Separate cache keys also mean that saves in one version do not refresh the other version's cache; clear those caches after the rollout or configure a suitable `ttl`.
+
 You can always clear the cached settings with the following command:
 
 ```bash
 php artisan settings:clear-cache
 ```
 
-By default, each settings class will be stored into the cache as `prefix.Fully\Qualified\ClassName`. You can override this key by implementing the `cacheKey` method in your settings class:
+By default, each settings class will be stored into the cache as `prefix.settings.Fully\Qualified\ClassName`. You can override the settings-specific part of this key by implementing the `cacheKey` method in your settings class:
 
 ```php
 class GeneralSettings extends Settings
 {
     // ...
     
-    public function cacheKey(): string
+    public static function cacheKey(): string
     {
         return 'my_custom_cache_key';
     }
@@ -1235,4 +1239,3 @@ If you've found a bug regarding security please mail [security@spatie.be](mailto
 ## License
 
 The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
-

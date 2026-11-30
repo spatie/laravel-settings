@@ -156,6 +156,20 @@ abstract class Settings implements Arrayable, Jsonable, Responsable
         unset($data['_settingsLoadedFromCache']);
         $this->settingsConfig()->markLoadedFromCache($settingsLoadedFromCache ?? false);
 
+        if ($settingsLoadedFromCache) {
+            $missingSettings = $this->settingsConfig()
+                ->getReflectedProperties()
+                ->keys()
+                ->diff(array_keys($data));
+
+            if ($missingSettings->isNotEmpty()) {
+                $this->settingsConfig()->markLoadedFromCache(false);
+                $this->loadValues();
+
+                return;
+            }
+        }
+
         /** @var Collection $encrypted */
         /** @var Collection $nonEncrypted */
         [$encrypted, $nonEncrypted] = collect($data)->partition(
