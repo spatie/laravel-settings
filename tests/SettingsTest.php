@@ -28,6 +28,7 @@ use Spatie\LaravelSettings\Migrations\SettingsMigrator;
 use Spatie\LaravelSettings\Models\SettingsProperty;
 use Spatie\LaravelSettings\Settings;
 use Spatie\LaravelSettings\SettingsCache;
+use Spatie\LaravelSettings\SettingsEventSubscriber;
 use Spatie\LaravelSettings\Support\SettingsCacheFactory;
 use Spatie\LaravelSettings\Tests\Fakes\FakeSettingsContainer;
 use Spatie\LaravelSettings\Tests\TestClasses\DummyData;
@@ -630,104 +631,105 @@ it('will not contact the repository when loading cached settings', function () {
     expect($log)->toHaveCount(0);
 });
 
-it('will cache settings values instead of a settings instance', function () {
+it('reloads and replaces cached settings that lack a current property', function (string $store, bool $memo) {
     useEnabledCache($this->app);
 
-    resolve(SettingsCacheFactory::class)->build()->put(new DummySimpleSettings(
-        ['name' => 'Louis Armstrong', 'description' => 'Hello dolly']
-    ));
+    $directory = (new TemporaryDirectory())->create();
 
-    $cached = unserialize(Cache::get('settings.v1.' . DummySimpleSettings::class));
+    config()->set('cache.stores.file', ['driver' => 'file', 'path' => $directory->path()]);
+    config()->set('settings.cache.store', $store);
+    config()->set('settings.cache.memo', $memo);
 
-    expect($cached)->toBeArray();
-    expect($cached['values'])->toBeArray();
-    expect(array_keys($cached['values']))->toContain('name')->toContain('description');
-});
+    Event::forget(SettingsLoaded::class);
+    Event::subscribe(SettingsEventSubscriber::class);
 
-it('will cache repository properties unknown to the current settings class', function () {
-    useEnabledCache($this->app);
+    $this->migrateDummySimpleSettings(name: 'Current repository value', description: 'New property');
+    $this->setRegisteredSettings([DummySimpleSettings::class]);
 
-    $this->migrateDummySimpleSettings();
-    $this->migrator->inGroup('dummy_simple', function (SettingsBlueprint $blueprint): void {
-        $blueprint->add('new_value', 'Loaded from repository');
-    });
+    $legacy = sprintf(
+        'O:%d:"%s":2:{s:4:"name";s:11:"Cached name";s:24:"_settingsLoadedFromCache";b:1;}',
+        strlen(DummySimpleSettings::class),
+        DummySimpleSettings::class,
+    );
 
-    resolve(SettingsCacheFactory::class)->build()->put(new DummySimpleSettings(
-        ['name' => 'Louis Armstrong', 'description' => 'Hello dolly']
-    ));
+    try {
+        Cache::store($store)->put('settings.' . DummySimpleSettings::class, $legacy);
 
-    $cached = unserialize(Cache::get('settings.v1.' . DummySimpleSettings::class));
+        DB::enableQueryLog();
 
-    expect($cached['values']['new_value'])->toEqual('Loaded from repository');
+        $settings = resolve(DummySimpleSettings::class);
 
-    $settings = new class extends DummySimpleSettings
-    {
-        public string $new_value;
-    };
+        expect($settings->name)->toBe('Current repository value');
+        expect($settings->description)->toBe('New property');
+        expect(DB::getQueryLog())->toHaveCount(1);
 
-    $settingsClass = $settings::class;
-    $this->setRegisteredSettings([$settingsClass]);
+        app()->forgetScopedInstances();
+        DB::flushQueryLog();
 
-    DB::enableQueryLog();
+        $settings = resolve(DummySimpleSettings::class);
 
-    expect(resolve($settingsClass)->new_value)->toEqual('Loaded from repository');
-    expect(DB::getQueryLog())->toBeEmpty();
-});
+        expect($settings->name)->toBe('Current repository value');
+        expect($settings->description)->toBe('New property');
+        expect(DB::getQueryLog())->toBeEmpty();
+    } finally {
+        Cache::store($store)->forget('settings.' . DummySimpleSettings::class);
+        $directory->delete();
+    }
+})->with([
+    'array' => ['array', false],
+    'file' => ['file', false],
+    'redis' => ['redis', false],
+    'memoized array' => ['array', true],
+    'memoized redis' => ['redis', true],
+]);
 
-it('will load settings from the repository when cached values lack a newer setting', function () {
-    useEnabledCache($this->app);
-
-    $this->migrateDummySimpleSettings();
-    $this->migrator->inGroup('dummy_simple', function (SettingsBlueprint $blueprint): void {
-        $blueprint->add('new_value', 'Loaded from repository');
-    });
-
-    $settings = new class extends DummySimpleSettings
-    {
-        public string $new_value;
-    };
-
-    $settingsClass = $settings::class;
-
-    Cache::put('settings.v1.' . $settingsClass, serialize([
-        '__settings_cache_format' => 1,
-        'values' => [
-            'name' => 'Cached name',
-            'description' => 'Cached description',
-            '_settingsLoadedFromCache' => true,
-        ],
-    ]));
-
-    $this->setRegisteredSettings([$settingsClass]);
-
-    DB::enableQueryLog();
-
-    expect(resolve($settingsClass)->new_value)->toEqual('Loaded from repository');
-    expect(DB::getQueryLog())->not->toBeEmpty();
-
-    $cached = unserialize(Cache::get('settings.v1.' . $settingsClass));
-
-    expect($cached['values']['new_value'])->toEqual('Loaded from repository');
-});
-
-it('will reload legacy serialized settings cache entries from the repository', function () {
+it('keeps complete legacy settings cache entries without reading the repository', function () {
     useEnabledCache($this->app);
 
     $this->migrateDummySimpleSettings(name: 'Current repository value');
     $this->setRegisteredSettings([DummySimpleSettings::class]);
 
-    $legacySettings = new DummySimpleSettings([
-        'name' => 'Legacy cached value',
-        'description' => 'Legacy cache entry',
-    ]);
+    $legacy = sprintf(
+        'O:%d:"%s":3:{s:4:"name";s:11:"Cached name";s:11:"description";s:18:"Cached description";s:24:"_settingsLoadedFromCache";b:1;}',
+        strlen(DummySimpleSettings::class),
+        DummySimpleSettings::class,
+    );
 
-    Cache::put('settings.v1.' . DummySimpleSettings::class, serialize($legacySettings));
+    Cache::put('settings.' . DummySimpleSettings::class, $legacy);
 
     DB::enableQueryLog();
 
-    expect(resolve(DummySimpleSettings::class)->name)->toEqual('Current repository value');
-    expect(DB::getQueryLog())->not->toBeEmpty();
+    $settings = resolve(DummySimpleSettings::class);
+
+    expect($settings->name)->toBe('Cached name');
+    expect($settings->description)->toBe('Cached description');
+    expect(DB::getQueryLog())->toBeEmpty();
 });
+
+it('reloads newly added defaulted properties without treating defaults as migrated', function (bool $migrated) {
+    useEnabledCache($this->app);
+
+    if ($migrated) {
+        $this->migrator->add('dummy_settings_with_default_value.site', 'mailcoach.app');
+    }
+
+    $legacy = sprintf(
+        'O:%d:"%s":1:{s:24:"_settingsLoadedFromCache";b:1;}',
+        strlen(DummySettingsWithDefaultValue::class),
+        DummySettingsWithDefaultValue::class,
+    );
+
+    Cache::put('settings.' . DummySettingsWithDefaultValue::class, $legacy);
+    $this->setRegisteredSettings([DummySettingsWithDefaultValue::class]);
+
+    $settings = resolve(DummySettingsWithDefaultValue::class);
+
+    expect($settings->site)->toBe($migrated ? 'mailcoach.app' : 'spatie.be');
+
+    if (! $migrated) {
+        expect(fn () => $settings->save())->toThrow(MissingSettings::class);
+    }
+})->with([true, false]);
 
 it('will cache encrypted setting', function () {
     useEnabledCache($this->app);
@@ -743,7 +745,7 @@ it('will cache encrypted setting', function () {
 
     $cache->put(new DummyEncryptedSettings($data));
 
-    $serialized = Cache::get('settings.v1.' . DummyEncryptedSettings::class);
+    $serialized = Cache::get('settings.' . DummyEncryptedSettings::class);
 
     expect($serialized)->not()->toContain($data['string']);
 
@@ -751,9 +753,15 @@ it('will cache encrypted setting', function () {
         DummyEncryptedSettings::class,
     ]);
 
+    DB::enableQueryLog();
+
     $decrypted = resolve(DummyEncryptedSettings::class);
 
     expect($decrypted->string)->toEqual($data['string']);
+    expect($decrypted->nullable)->toBeNull();
+    expect($decrypted->cast)->toEqual($data['cast']);
+    expect($decrypted->uses_attribute)->toBe('bar');
+    expect(DB::getQueryLog())->toBeEmpty();
 });
 
 it('can clear a settings cache', function () {
@@ -769,18 +777,18 @@ it('can clear a settings cache', function () {
 
     cache()->put('other_cache_entry', 'do-not-delete-this');
 
-    expect(cache()->has('settings.v1.' . DummySimpleSettings::class))->toBeTrue();
+    expect(cache()->has('settings.' . DummySimpleSettings::class))->toBeTrue();
 
     resolve(SettingsCacheFactory::class)->build()->clear();
 
     expect(cache()->has('other_cache_entry'))->toBeTrue();
-    expect(cache()->has('settings.v1.' . DummySimpleSettings::class))->toBeFalse();
+    expect(cache()->has('settings.' . DummySimpleSettings::class))->toBeFalse();
 });
 
 it('will load settings from the repository when a serialized setting cannot be loaded', function () {
     $this->migrateDummySimpleSettings();
 
-    Cache::put('settings.v1.' . DummySimpleSettings::class, 'not-a-settings-class');
+    Cache::put('settings.' . DummySimpleSettings::class, 'not-a-settings-class');
 
     $this->setRegisteredSettings([
         DummySimpleSettings::class,

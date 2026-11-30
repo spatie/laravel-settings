@@ -84,19 +84,6 @@ abstract class Settings implements Arrayable, Jsonable, Responsable
         ));
     }
 
-    public static function fromCache(array $values): self
-    {
-        $settings = new static();
-        $settings->loaded = true;
-        $settings->settingsConfig()->markLoadedFromCache(true);
-        $settings->fill($values);
-        $settings->originalValues = collect($values);
-
-        event(new SettingsLoaded($settings, true));
-
-        return $settings;
-    }
-
     final public function __construct(array $values = [])
     {
         foreach ($this->settingsConfig()->getReflectedProperties() as $name => $property) {
@@ -168,6 +155,20 @@ abstract class Settings implements Arrayable, Jsonable, Responsable
         $settingsLoadedFromCache = $data['_settingsLoadedFromCache'] ?? null;
         unset($data['_settingsLoadedFromCache']);
         $this->settingsConfig()->markLoadedFromCache($settingsLoadedFromCache ?? false);
+
+        if ($settingsLoadedFromCache) {
+            $missingSettings = $this->settingsConfig()
+                ->getReflectedProperties()
+                ->keys()
+                ->diff(array_keys($data));
+
+            if ($missingSettings->isNotEmpty()) {
+                $this->settingsConfig()->markLoadedFromCache(false);
+                $this->loadValues();
+
+                return;
+            }
+        }
 
         /** @var Collection $encrypted */
         /** @var Collection $nonEncrypted */
