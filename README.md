@@ -253,7 +253,7 @@ return new class extends SettingsMigration
         $this->migrator->add('general.site_name', 'Spatie');
         $this->migrator->add('general.site_active', true);
     }
-}
+};
 ```
 
 We add the properties `site_name` and `site_active` here to the `general` group with values `Spatie` and `true`. More on migrations [later](https://github.com/spatie/laravel-settings#creating-settings-migrations).
