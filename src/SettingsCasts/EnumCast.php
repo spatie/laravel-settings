@@ -42,6 +42,10 @@ class EnumCast implements SettingsCast
             return null;
         }
 
+        if (! $payload instanceof $this->enum) {
+            throw new Exception('Invalid enum');
+        }
+
         if ($payload instanceof BackedEnum) {
             return $payload->value;
         }
