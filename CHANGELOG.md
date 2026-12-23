@@ -6,6 +6,20 @@ All notable changes to `laravel-settings` will be documented in this file
 
 - Make `spatie/data-transfer-object` dependency optional. (#160)
 
+## 3.10.4 - 2026-12-23
+
+### What's changed
+
+- Reject values from the wrong enum class before saving settings, including enum arrays and foreign enums with matching backing values. A rejected save leaves the stored settings unchanged. (#375)
+- Keep the existing stored enum format and loading behavior. Valid string-backed, integer-backed and unit enums, plus null, serialize as before.
+- Fix the anonymous settings migration example in the README. (#374)
+
+PHP and Laravel requirements are unchanged.
+
+Thanks to @TosunDebug for the fix and @serious-angel for the report.
+
+**Full changelog:** https://github.com/spatie/laravel-settings/compare/3.10.3...3.10.4
+
 ## 3.10.3 - 2026-11-30
 
 ### Fixes
@@ -131,8 +145,8 @@ No breaking application API changes. The end-of-life Laravel 11 support removal 
 
 ### What's Changed
 
-* chore(deps): bump dependabot/fetch-metadata from 2.5.0 to 3.0.0 by @dependabot[bot] in https://github.com/spatie/laravel-settings/pull/359
-* chore(deps): bump dependabot/fetch-metadata from 3.0.0 to 3.1.0 by @dependabot[bot] in https://github.com/spatie/laravel-settings/pull/360
+* chore(deps): bump dependabot/fetch-metadata from 2.5.0 to 3.0.0 by @dependabot\[bot\] in https://github.com/spatie/laravel-settings/pull/359
+* chore(deps): bump dependabot/fetch-metadata from 3.0.0 to 3.1.0 by @dependabot\[bot\] in https://github.com/spatie/laravel-settings/pull/360
 * fix(settings): update settings migrator and repositories to deal with locked attribute on rename operation by @carlos-mora in https://github.com/spatie/laravel-settings/pull/358
 
 ### New Contributors
@@ -205,7 +219,7 @@ Backwards compatible — on Laravel versions without `Cache::memo()`, the option
 
 * Register the auto discover cache and clear commands as optimize commands by @willrowe in https://github.com/spatie/laravel-settings/pull/327
 * Update migration file publishing with timestamp by @samuelterra22 in https://github.com/spatie/laravel-settings/pull/341
-* [Feature] Added ArrayDataCast to cast arrays of Laravel Data by @serious-angel in https://github.com/spatie/laravel-settings/pull/334
+* \[Feature\] Added ArrayDataCast to cast arrays of Laravel Data by @serious-angel in https://github.com/spatie/laravel-settings/pull/334
 
 **Full Changelog**: https://github.com/spatie/laravel-settings/compare/3.4.4...3.5.0
 
@@ -241,7 +255,7 @@ Backwards compatible — on Laravel versions without `Cache::memo()`, the option
 
 * chore(deps): bump dependabot/fetch-metadata from 2.2.0 to 2.3.0 by @dependabot in https://github.com/spatie/laravel-settings/pull/309
 * Change out of date stubs in README by @GrandadEvans in https://github.com/spatie/laravel-settings/pull/310
-* Support Illuminate\Support\Carbon as cast by @Propaganistas in https://github.com/spatie/laravel-settings/pull/311
+* Support Illuminate\\Support\\Carbon as cast by @Propaganistas in https://github.com/spatie/laravel-settings/pull/311
 * chore: fix typo by @danjohnson95 in https://github.com/spatie/laravel-settings/pull/306
 
 ### New Contributors
@@ -283,7 +297,7 @@ Backwards compatible — on Laravel versions without `Cache::memo()`, the option
 
 ### What's Changed
 
-* [3.x] Fix PHP 7.4 Compatibilty by @Rizky92 in https://github.com/spatie/laravel-settings/pull/264
+* \[3.x\] Fix PHP 7.4 Compatibilty by @Rizky92 in https://github.com/spatie/laravel-settings/pull/264
 * Update MakeSettingCommand.php by @hamzaelmaghari in https://github.com/spatie/laravel-settings/pull/262
 
 **Full Changelog**: https://github.com/spatie/laravel-settings/compare/3.3.1...3.3.2
@@ -308,11 +322,11 @@ Backwards compatible — on Laravel versions without `Cache::memo()`, the option
 
 ## 3.2.3 - 2023-12-04
 
-- Revert "Use Illuminate\Database\Eloquent\Casts\Json if possible" (#249)
+- Revert "Use Illuminate\\Database\\Eloquent\\Casts\\Json if possible" (#249)
 
 ## 3.2.2 - 2023-12-01
 
-- Use Illuminate\Database\Eloquent\Casts\Json if possible (#241)
+- Use Illuminate\\Database\\Eloquent\\Casts\\Json if possible (#241)
 
 ## 3.2.1 - 2023-09-15
 
