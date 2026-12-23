@@ -260,7 +260,7 @@ abstract class Settings implements Arrayable, Jsonable, Responsable
 
     public function toResponse($request)
     {
-        return response()->json($this->toJson());
+        return response()->json($this);
     }
 
     public function getRepository(): SettingsRepository
