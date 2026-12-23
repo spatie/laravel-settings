@@ -41,7 +41,7 @@ it('rejects values from a different enum before serialization', function (string
     [DummyUnitEnum::class, DummyStringEnum::DRAFT],
 ]);
 
-it('rejects an incompatible enum array without replacing stored settings', function () {
+it('rejects an incompatible enum array without replacing stored settings', function (OtherDummyStringEnum $invalid) {
     $settings = new class extends Settings {
         /** @var \Spatie\LaravelSettings\Tests\TestClasses\DummyStringEnum[] */
         public array $states;
@@ -52,20 +52,23 @@ it('rejects an incompatible enum array without replacing stored settings', funct
         }
     };
 
-    resolve(SettingsMigrator::class)->add('enum_array.states', ['draft']);
+    resolve(SettingsMigrator::class)->add('enum_array.states', ['first' => 'draft']);
 
-    expect($settings->states)->toBe([DummyStringEnum::DRAFT]);
+    expect($settings->states)->toBe(['first' => DummyStringEnum::DRAFT]);
 
-    $settings->states = [DummyStringEnum::PUBLISHED];
+    $settings->states = ['first' => DummyStringEnum::PUBLISHED];
     $settings->save();
 
-    $settings->states = [OtherDummyStringEnum::UNKNOWN];
+    $settings->states = ['first' => DummyStringEnum::ARCHIVED, 'second' => $invalid];
 
     expect(fn () => $settings->save())->toThrow(Exception::class, 'Invalid enum');
 
-    $this->assertDatabaseHasSetting('enum_array.states', ['published']);
+    $this->assertDatabaseHasSetting('enum_array.states', ['first' => 'published']);
 
     $fresh = new ($settings::class)();
 
-    expect($fresh->states)->toBe([DummyStringEnum::PUBLISHED]);
-});
+    expect($fresh->states)->toBe(['first' => DummyStringEnum::PUBLISHED]);
+})->with([
+    OtherDummyStringEnum::UNKNOWN,
+    OtherDummyStringEnum::DRAFT,
+]);
