@@ -6,6 +6,19 @@ All notable changes to `laravel-settings` will be documented in this file
 
 - Make `spatie/data-transfer-object` dependency optional. (#160)
 
+## 3.10.5 - 2026-12-24
+
+### What's changed
+
+- Fix `make:setting` generating invalid PHP when `--group` contains an apostrophe or ends with a backslash. Consecutive backslashes now retain their original value. (#377)
+- Preserve the existing single-quoted stub format for subclasses that override it.
+
+PHP and Laravel requirements are unchanged.
+
+Thanks to @TosunDebug for the fix and regression tests.
+
+**Full changelog:** https://github.com/spatie/laravel-settings/compare/3.10.4...3.10.5
+
 ## 3.10.4 - 2026-12-23
 
 ### What's changed
