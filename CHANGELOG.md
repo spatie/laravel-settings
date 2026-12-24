@@ -6,6 +6,22 @@ All notable changes to `laravel-settings` will be documented in this file
 
 - Make `spatie/data-transfer-object` dependency optional. (#160)
 
+## 3.10.6 - 2026-12-24
+
+### What's changed
+
+- Return settings controller responses as JSON objects instead of double-encoded JSON strings. (#376)
+- Preserve custom toJson() serialization and explicit JSON response behavior.
+- Construct the JSON response directly, avoiding unnecessary session initialization and the PHP 8.6/Laravel 12 session-handler compatibility warning on this path.
+
+Clients that worked around the bug by decoding settings responses twice should now decode once. PHP and Laravel requirements are unchanged.
+
+This patch contains #376, its review fix, and changelog changes only.
+
+Thanks to @TosunDebug for the fix.
+
+**Full changelog:** https://github.com/spatie/laravel-settings/compare/3.10.5...3.10.6
+
 ## 3.10.5 - 2026-12-24
 
 ### What's changed
