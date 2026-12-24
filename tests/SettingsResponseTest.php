@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelSettings\Settings;
 use Spatie\LaravelSettings\Tests\TestClasses\DummySimpleSettings;
@@ -33,7 +34,7 @@ it('returns settings values through Laravel JSON response paths', function (stri
     Route::get('/settings-response', function () use ($responseType, $settings) {
         return match ($responseType) {
             'array' => $settings->toArray(),
-            'jsonable' => response()->json($settings),
+            'jsonable' => new JsonResponse($settings),
             'responsable' => $settings,
         };
     });
