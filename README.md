@@ -215,6 +215,8 @@ You can generate a new settings class using this artisan command. Before you do,
     php artisan make:setting SettingName --group=groupName 
 ```
 
+The generated `group()` method preserves apostrophes and backslashes in the group name passed to `--group`.
+
 If you want to create a settings migration alongside the settings class, you can use the `--migration` (or `-m`) option:
 
 ```bash

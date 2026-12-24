@@ -2,10 +2,14 @@
 
 namespace Spatie\LaravelSettings\Tests\Console;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Console\ClosureCommand;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use InvalidArgumentException;
+use ParseError;
+use ReflectionClass;
+use Spatie\LaravelSettings\Console\MakeSettingCommand;
 use Spatie\LaravelSettings\Migrations\SettingsMigration;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
 
@@ -103,3 +107,62 @@ it('returns the migration command failure status', function () {
         '--migration' => true,
     ])->assertExitCode(2);
 });
+
+it('preserves group names in generated settings classes', function (string $group, bool $customStub) {
+    if ($customStub) {
+        Artisan::all();
+
+        Artisan::registerCommand(new class(app(Filesystem::class)) extends MakeSettingCommand {
+            protected function getStub(): string
+            {
+                return <<<'PHP'
+<?php
+
+namespace {{ namespace }};
+
+use Spatie\LaravelSettings\Settings;
+
+class {{ class }} extends Settings
+{
+    public static function group(): string
+    {
+        return '{{ group }}';
+    }
+}
+PHP;
+            }
+        });
+    }
+
+    $this->artisan('make:setting', [
+        'name' => 'TestSetting',
+        '--group' => $group,
+    ])->assertSuccessful();
+
+    $path = config('settings.setting_class_path') . '/TestSetting.php';
+    $content = File::get($path);
+
+    expect(fn () => token_get_all($content, TOKEN_PARSE))->not->toThrow(ParseError::class);
+
+    $classesBefore = get_declared_classes();
+
+    require $path;
+
+    $classes = array_values(array_filter(
+        array_diff(get_declared_classes(), $classesBefore),
+        fn (string $class) => realpath((new ReflectionClass($class))->getFileName()) === realpath($path)
+    ));
+
+    expect($classes)->toHaveCount(1);
+
+    $generatedClass = $classes[0];
+
+    expect($generatedClass::group())->toBe($group);
+})->with([
+    'ordinary group' => ['billing', false],
+    'apostrophe' => ["writer's", false],
+    'repeated backslashes' => ['north\\\\south', false],
+    'trailing backslash' => ['team\\', false],
+    'unicode' => ['İşler', false],
+    'overridden quoted stub' => ["team\\writer's", true],
+]);
