@@ -7,6 +7,7 @@ use Illuminate\Container\Container;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Jsonable;
 use Illuminate\Contracts\Support\Responsable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use ReflectionProperty;
 use Spatie\LaravelSettings\Events\SavingSettings;
@@ -260,7 +261,7 @@ abstract class Settings implements Arrayable, Jsonable, Responsable
 
     public function toResponse($request)
     {
-        return response()->json($this->toJson());
+        return new JsonResponse($this);
     }
 
     public function getRepository(): SettingsRepository

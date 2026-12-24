@@ -1206,6 +1206,19 @@ $settings->refresh();
 
 You should only refresh settings when the repository values were changed when the settings class was already loaded.
 
+#### Returning settings as JSON
+
+You can return a settings instance directly from a controller:
+
+```php
+public function show(GeneralSettings $settings)
+{
+    return $settings;
+}
+```
+
+Laravel uses the settings class's `toJson()` method to construct the JSON response, including custom serialization overrides. You can also call `toJson()` directly when you need an encoded JSON string.
+
 ### Events
 
 The package will emit a series of events when loading/saving settings classes:
