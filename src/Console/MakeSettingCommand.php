@@ -100,7 +100,11 @@ EOT;
     {
         return str_replace(
             ['{{ namespace }}', '{{ class }}', '{{ group }}'],
-            [$this->getNamespace($path), $name, $group],
+            [
+                $this->getNamespace($path),
+                $name,
+                str_replace(['\\', "'"], ['\\\\', "\\'"], $group),
+            ],
             $this->getStub()
         );
     }
