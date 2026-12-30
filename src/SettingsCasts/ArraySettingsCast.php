@@ -16,8 +16,12 @@ class ArraySettingsCast implements SettingsCast
         return $this->cast;
     }
 
-    public function get($payload): array
+    public function get($payload): ?array
     {
+        if ($payload === null) {
+            return null;
+        }
+
         return array_map(
             fn ($data) => $this->cast->get($data),
             $payload
@@ -26,6 +30,10 @@ class ArraySettingsCast implements SettingsCast
 
     public function set($payload)
     {
+        if ($payload === null) {
+            return null;
+        }
+
         return array_map(
             fn ($data) => $this->cast->set($data),
             $payload
