@@ -14,12 +14,16 @@ class ArrayDataCast implements SettingsCast
     }
 
     /**
-     * @param array<array> $payload
+     * @param array<array>|null $payload
      *
-     * @return Data[]
+     * @return Data[]|null
      */
-    public function get($payload): array
+    public function get($payload): ?array
     {
+        if ($payload === null) {
+            return null;
+        }
+
         return array_map(
             fn ($data) => $this->cast->get($data),
             $payload
@@ -27,12 +31,16 @@ class ArrayDataCast implements SettingsCast
     }
 
     /**
-     * @param array<array|Data> $payload
+     * @param array<array|Data>|null $payload
      *
-     * @return array<array>
+     * @return array<array>|null
      */
-    public function set($payload): array
+    public function set($payload): ?array
     {
+        if ($payload === null) {
+            return null;
+        }
+
         return array_map(
             fn ($data) => $this->cast->set($data),
             $payload

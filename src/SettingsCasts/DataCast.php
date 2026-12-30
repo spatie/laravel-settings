@@ -21,21 +21,25 @@ class DataCast implements SettingsCast
             : $validate;
     }
 
-    public function get($payload): Data
+    public function get($payload): ?Data
     {
+        if ($payload === null) {
+            return null;
+        }
+
         return $this->validate
             ? $this->type::validateAndCreate($payload)
             : $this->type::from($payload);
     }
 
     /**
-     * @param Data $payload
+     * @param Data|null $payload
      *
-     * @return array
+     * @return array|null
      */
-    public function set($payload): array
+    public function set($payload): ?array
     {
-        return $payload->toArray();
+        return $payload?->toArray();
     }
 
     protected function ensureDataTypeExists(?string $type): string
